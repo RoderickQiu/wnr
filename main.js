@@ -24,6 +24,7 @@ const { persistSanitizedPredefinedTasks } = require('./predefined-tasks');
 const getAlarmtipDurationMs = require('./inactivity-duration');
 const { getLanguageValue } = require('./update-language');
 const { getSettingsWindowWidth } = require('./settings-window');
+const { fetchUpdateJson } = require('./update-fetch');
 const { LANGUAGE_CODES, resolveLanguage } = require('./language');
 
 //keep a global reference of the objects, or the window will be closed automatically when the garbage collecting.
@@ -2185,17 +2186,14 @@ ipcMain.on('recap-delete-confirm', function (event, data) {
 })
 
 ipcMain.handle("fetch-latest-version", async () => {
-    const res = await fetch('https://gitee.com/roderickqiu/wnr-backup/raw/master/package.json');
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    return (await res.json()).version;
+    return (await fetchUpdateJson('https://gitee.com/roderickqiu/wnr-backup/raw/master/package.json')).version;
 })
 
 ipcMain.on('update-feedback', function (event, message) {
     // another button usage: button3_update
     if (message === "update-available") {
         let updateMessage = "";
-        fetch('https://gitee.com/roderickqiu/wnr-backup/raw/master/update.json')
-            .then(res => res.json())
+        fetchUpdateJson('https://gitee.com/roderickqiu/wnr-backup/raw/master/update.json')
             .then(json => {
                 const updateContent = getLanguageValue(json.content, store.get('i18n'));
                 if (!Array.isArray(updateContent)) throw new Error('Missing update content');
