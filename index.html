@@ -54,6 +54,7 @@
 
         // decimal commas and Traditional 小時 / 鐘頭 are normalized before node-shi reads them
         const { normalizeDurationText } = require("./duration");
+        const { getBreakPercentage: breakRatioForMode, restMinutesFromWork } = require("./percentage-break");
         const shi = (function () {
             const lib = require("node-shi");
             return {
@@ -65,6 +66,14 @@
 
         function parseMinutes(raw) {
             return shi.humanTimeParser(raw, { as: "m", to: "m", ignoreError: true });
+        }
+
+        function getBreakPercentage() {
+            return breakRatioForMode(store.get("percentage-break-mode"));
+        }
+
+        function sessionRestMinutes(work) {
+            return restMinutesFromWork(work, store.get("percentage-break-mode"), parseMinutes($("#rest-time").val()));
         }
 
         function parseLoopCount() {
@@ -89,7 +98,7 @@
             if (workRaw === "" || (getBreakPercentage() === 0 && restRaw === "") || (!store.get("infinity") && loopRaw === ""))
                 return i18n.__('field-invalid-empty');
             let work = parseMinutes(workRaw);
-            let rest = getBreakPercentage() !== 0 ? work * getBreakPercentage() : parseMinutes(restRaw);
+            let rest = sessionRestMinutes(work);
             if (isNaN(work) || isNaN(rest) || work < 5 / 60 || rest < 5 / 60) return i18n.__('field-invalid-time');
             if (work > 1440 || rest > 1440) return i18n.__('field-invalid-too-long');
             if (!store.get("infinity")) {
@@ -127,35 +136,24 @@
                         + "&restored=false"
                         + "&times=0&discount=&continueloop="
                         + document.getElementById("focus-continueloop-set-onlyrest").checked;
-            else if (((document.getElementById("focus-work-set").checked && shi.humanTimeParser($("#work-time").val(), {
-                as: "m",
-                to: "m",
-                ignoreError: true
-            }) > 10) || (document.getElementById("focus-rest-set").checked && shi.humanTimeParser($("#rest-time").val(), {
-                as: "m",
-                to: "m",
-                ignoreError: true
-            }) > 10)) && !isForceLongFocus)
-                ipc.send("force-long-focus-request");
-            else
-                window.location.href = "timer.html?title=" + $("#title").val()
-                        + "&work-time=" + shi.humanTimeParser($("#work-time").val(), {
-                            as: "m",
-                            to: "m",
-                            ignoreError: true
-                        })
-                        + "&rest-time=" + shi.humanTimeParser($("#rest-time").val(), {
-                            as: "m",
-                            to: "m",
-                            ignoreError: true
-                        })
-                        + "&loop=" + (store.get("infinity") ? 0 : $("#loop").val().replace(new RegExp('[' + i18n.__('times') + ']', "g"), ""))
-                        + "&note=" + $("#note").val()
-                        + "&method=1"
-                        + "&work-time-focused=" + document.getElementById("focus-work-set").checked
-                        + "&rest-time-focused=" + document.getElementById("focus-rest-set").checked
-                        + "&restored=false"
-                        + "&times=0&continueloop=false&discount=" + normalizeDurationText($("#first-work-discount").val());
+            else {
+                let work = parseMinutes($("#work-time").val());
+                let rest = sessionRestMinutes(work);
+                if (((document.getElementById("focus-work-set").checked && work > 10) ||
+                        (document.getElementById("focus-rest-set").checked && rest > 10)) && !isForceLongFocus)
+                    ipc.send("force-long-focus-request");
+                else
+                    window.location.href = "timer.html?title=" + $("#title").val()
+                            + "&work-time=" + work
+                            + "&rest-time=" + rest
+                            + "&loop=" + (store.get("infinity") ? 0 : $("#loop").val().replace(new RegExp('[' + i18n.__('times') + ']', "g"), ""))
+                            + "&note=" + $("#note").val()
+                            + "&method=1"
+                            + "&work-time-focused=" + document.getElementById("focus-work-set").checked
+                            + "&rest-time-focused=" + document.getElementById("focus-rest-set").checked
+                            + "&restored=false"
+                            + "&times=0&continueloop=false&discount=" + normalizeDurationText($("#first-work-discount").val());
+            }
         }
 
         ipc.on("force-long-focus-granted", function () {
@@ -586,57 +584,30 @@
             else $("#parsed-countdown").text("");
         }
 
-        function getBreakPercentage() {
-            let value = store.get("percentage-break-mode");
-            let percentage = [0, 0.05, 0.07, 0.1, 0.15, 0.2, 0.25, 0.3];
-            return percentage[value];
-        }
-
         function allSet() {
-            function removeRedundantEnd(number) {
-                let result = number.toFixed(2).replaceAll("0", " ").trimEnd().replaceAll(" ", "0");
-                if (result.lastIndexOf(".") === result.length) result = result.replaceAll(".", "");
-                // Return the cleaned number for calculations, not the formatted string
-                return Number(result);
-            }
-
             try {
                 applyHomeCoupling();
                 updateParsedHints();
                 if (onlyrest) {
-                    let restTimeGet = shi.humanTimeParser($("#rest-time-onlyrest").val(), {
-                        as: "m",
-                        to: "m",
-                        ignoreError: true
-                    });
+                    let restTimeGet = parseMinutes($("#rest-time-onlyrest").val());
                     if (!isNaN(restTimeGet) && restTimeGet >= 5 / 60 && restTimeGet <= 1440)
                         sumGet(restTimeGet);
                     else allClear();
-                } else if (store.get("infinity")) {
-                    allClear();
                 } else {
-                    let timesSingular = i18n.__('times').replace(new RegExp('s(?!\w)', "g"), "");
-                    let workTimeGet = shi.humanTimeParser($("#work-time").val(), {
-                        as: "m",
-                        to: "m",
-                        ignoreError: true
-                    });
-                    let restTimeGet = 0;
-                    if (getBreakPercentage() !== 0) {
-                        let calculatedRestTime = workTimeGet * getBreakPercentage();
-                        restTimeGet = removeRedundantEnd(calculatedRestTime);
+                    let workTimeGet = parseMinutes($("#work-time").val());
+                    let restTimeGet = sessionRestMinutes(workTimeGet);
+                    if (getBreakPercentage() !== 0 && Number.isFinite(restTimeGet))
                         $("#rest-time").val(restTimeGet);
-                    } else
-                        restTimeGet = shi.humanTimeParser($("#rest-time").val(), {
-                            as: "m",
-                            to: "m",
-                            ignoreError: true
-                        });
-                    let loopGet = $("#loop").val().replace(new RegExp(i18n.__('times') + '|' + timesSingular, "g"), "");
-                    if (workTimeGet >= 5 / 60 && restTimeGet >= 5 / 60 && workTimeGet <= 1440 && restTimeGet <= 1440 && loopGet >= 1 && loopGet <= 1440 && (loopGet == Math.floor(loopGet))) {
-                        sumGet((workTimeGet + restTimeGet) * loopGet);
-                    } else {
+                    if (store.get("infinity")) {
                         allClear();
+                    } else {
+                        let timesSingular = i18n.__('times').replace(new RegExp('s(?!\w)', "g"), "");
+                        let loopGet = $("#loop").val().replace(new RegExp(i18n.__('times') + '|' + timesSingular, "g"), "");
+                        if (workTimeGet >= 5 / 60 && restTimeGet >= 5 / 60 && workTimeGet <= 1440 && restTimeGet <= 1440 && loopGet >= 1 && loopGet <= 1440 && (loopGet == Math.floor(loopGet))) {
+                            sumGet((workTimeGet + restTimeGet) * loopGet);
+                        } else {
+                            allClear();
+                        }
                     }
                 }
             } catch {
@@ -775,7 +746,7 @@
                     ipc.send("alert", i18n.__('task-reservation-start-tip') + currentTodoTask.time + i18n.__('to') + currentTodoTask.endTime);
                     window.location.href =
                             "timer.html?title=&work-time=" + plan.workTime
-                            + "&rest-time=" + plan.restTime
+                            + "&rest-time=" + restMinutesFromWork(plan.workTime, store.get("percentage-break-mode"), plan.restTime)
                             + "&loop=" + plan.loops
                             + "&note=&method=1"
                             + "&work-time-focused=" + plan.focusWhenWorking
@@ -792,19 +763,12 @@
                         (!store.get("just-relaunched"))) {//auto-send the form is autostarttask is on
                     if (item.focusWhenWorking && item.focusWhenResting)
                         ipc.send("alert", i18n.__('all-focus-mode-warn'));
-                    else
+                    else {
+                        let work = parseMinutes($("#work-time").val());
                         window.location.href =
                                 "timer.html?title=" + $("#title").val()
-                                + "&work-time=" + shi.humanTimeParser($("#work-time").val(), {
-                                    as: "m",
-                                    to: "m",
-                                    ignoreError: true
-                                })
-                                + "&rest-time=" + shi.humanTimeParser($("#rest-time").val(), {
-                                    as: "m",
-                                    to: "m",
-                                    ignoreError: true
-                                })
+                                + "&work-time=" + work
+                                + "&rest-time=" + sessionRestMinutes(work)
                                 + "&loop=" + (store.get("infinity") ? 0 : $("#loop").val().replace(new RegExp('[' + i18n.__('times') + ']', "g"), ""))
                                 + "&note=" + $("#note").val()
                                 + "&method=1"
@@ -812,6 +776,7 @@
                                 + "&rest-time-focused=" + item.focusWhenResting
                                 + "&restored=true"
                                 + "&times=0&continueloop=false&discount=";
+                    }
                 } else if (store.get("just-relaunched")) {
                     store.set("just-relaunched", false);
                 }

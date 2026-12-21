@@ -1,4 +1,5 @@
 const endSound = require("./end-sound");
+const { restMinutesFromWork } = require("./percentage-break");
 
 function preferenceCreator(items, container, inner) {
     for (let i = 0; i < items.length; i++) {
@@ -108,6 +109,7 @@ function refreshSettingsCoupling() {
     setSettingsCoupling('percentage-break-mode', percentageOn, i18n.__('settings-coupling-percentage-rest'));
     $('input[id^="rest-time"]').prop('readonly', percentageOn);
     $('.settings-coupling-plan-rest').toggleClass('d-none', !percentageOn);
+    syncSettingsPlanRestDisplay(percentageOn);
 
     $('input[id^="loops"]').prop('readonly', infinityOn);
     $('.settings-coupling-plan-loops').toggleClass('d-none', !infinityOn);
@@ -1040,6 +1042,24 @@ function predefinedInitializer() {
     if (store.has("default-task")) setAsDefault(store.get("default-task"));
 }
 
+function syncSettingsPlanRestDisplay(percentageOn) {
+    if (!Array.isArray(defaultArray)) return;
+    defaultArray.forEach(function (item, index) {
+        applyPercentageRestToPlanRow(index, percentageOn);
+    });
+}
+
+function applyPercentageRestToPlanRow(index, percentageOn) {
+    let restInput = document.getElementById("rest-time" + index);
+    let workInput = document.getElementById("work-time" + index);
+    if (!restInput || !defaultArray[index]) return;
+    if (percentageOn) {
+        restInput.value = restMinutesFromWork(Number(workInput && workInput.value), store.get("percentage-break-mode"), defaultArray[index].restTime);
+    } else {
+        restInput.value = defaultArray[index].restTime;
+    }
+}
+
 function planEdit(index) {
     defaultArray[index].name = predefinedTasksUtil.sanitizeTaskName($("#title" + index).val());
     if (!isNaN(Number($("#work-time" + index).val())) && Number($("#work-time" + index).val()) >= 0.083) defaultArray[index].workTime = $("#work-time" + index).val();
@@ -1083,6 +1103,8 @@ function planAppend(item, index) {
     workInput.addEventListener("change", function () { planEdit(index); });
     workInput.addEventListener("input", function () {
         if (Number(workInput.value) > 1000) workInput.value = 1000;
+        if (Number(store.has("percentage-break-mode") ? store.get("percentage-break-mode") : 0) !== 0)
+            applyPercentageRestToPlanRow(index, true);
     });
 
     let restInput = document.createElement("input");
