@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const shi = require('node-shi');
-const { normalizeDurationText } = require('../duration');
+const { normalizeDurationText, parseLoopInput } = require('../duration');
 
 // the home fields read durations as minutes, like index.html does
 const minutes = (raw) => shi.humanTimeParser(normalizeDurationText(raw), { as: 'm', to: 'm', ignoreError: true });
@@ -61,4 +61,17 @@ test('Portuguese and Spanish durations support full units and compounds', () => 
     assert.equal(minutes('1 hora 30'), 90);
     assert.equal(minutes('1 segundo'), 1 / 60);
     assert.equal(normalizeDurationText('1 horario'), '1 horario');
+});
+
+test('loop input accepts plain counts and older localized fields', () => {
+    for (const locale of require('../language').LANGUAGE_CODES) {
+        const unit = require('../locales/' + locale + '.json').times;
+        assert.equal(parseLoopInput('1', unit), 1);
+        assert.equal(parseLoopInput('4 ' + unit, unit), 4);
+        assert.equal(parseLoopInput('1 ' + unit.replace(/s$/, ''), unit), 1);
+    }
+    assert.equal(parseLoopInput('1 repetição', 'repetições'), 1);
+    assert.equal(parseLoopInput('2 \u2068تكرارات\u2069', '\u2068تكرارات\u2069'), 2);
+    for (const raw of ['', '1.5', '-1', '1 2', '1loop2', '2 hours'])
+        assert.ok(Number.isNaN(parseLoopInput(raw, 'loops')), raw);
 });

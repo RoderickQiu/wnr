@@ -811,7 +811,7 @@
                 }
             } else {
                 $("#infinity-label").css("display", "none");
-                $("#time-cnt").text(Math.ceil((times + 1) / 2) + ' / ' + loop + ' ' + i18n.__('times'));
+                $("#time-cnt").text(Math.ceil((times + 1) / 2) + ' / ' + loop);
             }
             $("#fullscreen-too-long-tip").css("display", "none");
             if (workTimeFocused) {
@@ -1409,7 +1409,7 @@
                         $("#passcode-rechecker").css("display", "none");
                     }
                     times++;
-                    $("#time-cnt").text(Math.ceil((times + 1) / 2) + ' / ' + loop + ' ' + i18n.__('times'));
+                    $("#time-cnt").text(Math.ceil((times + 1) / 2) + ' / ' + loop);
                 }
                 if (isClockWorking) {
                     if (continueLoop && method === 2) {
