@@ -277,7 +277,7 @@ function initializeSettingsSectionNav(container) {
             }(id);
             nav.appendChild(item);
         }
-        nav.style.display = anchors.length ? 'flex' : 'none';
+        nav.hidden = !anchors.length;
     }
 
     layoutSettingsHeader();
@@ -343,16 +343,14 @@ function dropdownSolution(obj, parent) {
         }) : obj.after;
     parent.append(`
         <div class="row w-100 align-items-center">
-            <div class="col-8 text-left">
-                <label>
-                    ${ i18n.__(id) }
-                </label>
+            <div class="col text-left settings-dropdown-label">
+                <label class="d-inline">${ i18n.__(id) }</label>
                 <p class="settings-msg${ tipped ? '' : ' d-none' }">
                     ${ tipped ? i18n.__(id + '-tip') : "" }
                 </p>
                 <p class="settings-coupling d-none" id="coupling-${ id }"></p>
             </div>
-            <div class="col-4 text-right">
+            <div class="col-auto text-right settings-dropdown-control">
                 <div class="dropdown d-inline">
                     <a aria-expanded="false" aria-haspopup="true"
                        class="btn btn-outline-secondary dropdown-toggle w-100 small" data-toggle="dropdown"

@@ -777,14 +777,19 @@ body.settings-page {
 }
 
 #settings-section-nav {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px 14px;
+    text-wrap: balance;
+    line-height: 21px;
     margin-top: 10px;
 }
 
+.settings-section-nav-item:not(:last-child) {
+    margin-inline-end: 14px;
+}
+
 .settings-section-nav-item {
+    display: inline-block;
+    vertical-align: middle;
+    white-space: nowrap;
     margin: 0;
     padding: 0;
     border: none;
@@ -980,6 +985,21 @@ body.settings-scrolled .settings-back-to-top {
 #settings-container .webdav-sync-toggle-row > .text-left > label {
     font-size: inherit;
     color: inherit;
+}
+
+.settings-dropdown-label {
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+}
+
+.settings-dropdown-label p {
+    text-wrap: wrap;
+}
+
+#settings-container .settings-dropdown-control {
+    min-width: 110px;
+    max-width: 40%;
+    overflow-wrap: anywhere;
 }
 
 #settings-container .dropdown-reserved-button {
@@ -1402,9 +1422,14 @@ body.settings-scrolled .settings-back-to-top {
     -webkit-app-region: no-drag;
 }
 
-/* a long translation wraps before a separator, never after it */
-#index-topbar .topbar-item {
-    white-space: nowrap;
+#index-topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    column-gap: 8px;
+    margin-inline: -24px;
+    line-height: 2;
 }
 
 #top-bar a.is-current {
