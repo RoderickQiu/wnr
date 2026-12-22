@@ -8,6 +8,11 @@
 function normalizeDurationText(raw) {
     if (raw == null) return raw;
     return String(raw).replace(/(\d),(?=\d)/g, '$1.').replace(/小時|鐘頭/g, '小时')
+        // Portuguese and Spanish share these units. Only join adjacent duration terms.
+        .replace(/(\d)\s*horas?\b/gi, '$1h')
+        .replace(/(\d)\s*minutos?\b/gi, '$1min')
+        .replace(/(\d)\s*segundos?\b/gi, '$1s')
+        .replace(/(\d\s*(?:h|min))\s+[ey]\s+(?=\d)/gi, '$1 ')
         .replace(/(\d\s*(?:h|hrs?|hours?|小时)\s*)(\d+(?:\.\d+)?)\s*$/i, '$1$2min');
 }
 

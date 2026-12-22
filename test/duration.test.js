@@ -42,3 +42,23 @@ test('Traditional Chinese hours read as hours', () => {
     assert.equal(minutes('1小時'), 60);
     assert.equal(minutes('1鐘頭'), 60);
 });
+
+test('every shipped duration hint gives three working examples', () => {
+    for (const locale of require('../language').LANGUAGE_CODES) {
+        const hint = require('../locales/' + locale + '.json')['what-can-be-here-index'];
+        const examples = Array.from(hint.matchAll(/["“«]([^"”»]+)["”»]/g), m => m[1]);
+        const expected = locale.startsWith('zh') ? [60, 30, 0.2] : [60, 2, 0.5];
+        assert.deepEqual(examples.map(minutes), expected, locale);
+    }
+});
+
+test('Portuguese and Spanish durations support full units and compounds', () => {
+    assert.equal(minutes('1,5 horas'), 90);
+    assert.equal(minutes('2 HORAS'), 120);
+    assert.equal(minutes('1 minuto e 30 segundos'), 1.5);
+    assert.equal(minutes('1 hora y 30 minutos'), 90);
+    assert.equal(minutes('1 hora e 30 minutos'), 90);
+    assert.equal(minutes('1 hora 30'), 90);
+    assert.equal(minutes('1 segundo'), 1 / 60);
+    assert.equal(normalizeDurationText('1 horario'), '1 horario');
+});
