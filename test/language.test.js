@@ -19,6 +19,7 @@ test('shipped languages match by primary subtag; anything else is English', () =
     assert.equal(resolveLanguage('es_419'), 'es');
     assert.equal(resolveLanguage('en-GB'), 'en');
     assert.equal(resolveLanguage('zh-CN'), 'zh-CN');
-    for (const locale of ['de', 'de-DE', 'ja', 'pt-BR', '', undefined, null, 42])
+    assert.equal(resolveLanguage('pt-BR'), 'pt-BR');
+    for (const locale of ['de', 'de-DE', 'ja', '', undefined, null, 42])
         assert.equal(resolveLanguage(locale), 'en', String(locale));
 });
