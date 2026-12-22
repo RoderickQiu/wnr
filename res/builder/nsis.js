@@ -42,7 +42,8 @@ const config = {
             "ar-SA",
             "fr-FR",
             "vi-VN",
-            "es-ES"
+            "es-ES",
+            "pt-BR"
         ],
         "guid": "B5BF1EA0-B474-40D3-B31E-6AD92477CCAF",
         "license": "LICENSE",
